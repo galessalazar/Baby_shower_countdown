@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Valentinas Baby Shower Countdown</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-pink-100 to-blue-100 flex items-center justify-center p-6">
+
+<div class="bg-white shadow-xl rounded-2xl p-8 max-w-md w-full text-center">
+  <h1 class="text-3xl font-bold mb-2">Baby Shower Countdown Begins!!</h1>
+  <p class="text-gray-600 mb-6">Celebrating our newest blessing Valentina!!</p>
+
+  <!-- Countdown -->
+  <div id="countdown" class="grid grid-cols-4 gap-3 text-center mb-6">
+    <div class="bg-pink-50 p-3 rounded-xl">
+      <p id="days" class="text-2xl font-bold">0</p>
+      <p class="text-sm">Days</p>
+    </div>
+    <div class="bg-blue-50 p-3 rounded-xl">
+      <p id="hours" class="text-2xl font-bold">0</p>
+      <p class="text-sm">Hrs</p>
+    </div>
+    <div class="bg-pink-50 p-3 rounded-xl">
+      <p id="minutes" class="text-2xl font-bold">0</p>
+      <p class="text-sm">Min</p>
+    </div>
+    <div class="bg-blue-50 p-3 rounded-xl">
+      <p id="seconds" class="text-2xl font-bold">0</p>
+      <p class="text-sm">Sec</p>
+    </div>
+  </div>
+
+  <!-- Guest Counter -->
+  <div class="bg-gray-100 rounded-xl p-4">
+    <p class="text-lg font-semibold">Guests Signed Up</p>
+    <p id="guestCount" class="text-4xl font-bold mt-2">0</p>
+  </div>
+
+  <p class="text-xs text-gray-500 mt-4">Auto-updates from your Google Form</p>
+</div>
+
+<script>
+// ---------------------------
+// Countdown
+// ---------------------------
+const showerDate = new Date(new Date().getFullYear(), new Date().getMonth(), 13, 16, 0, 0);
+
+function updateCountdown() {
+  const now = new Date();
+  const diff = showerDate - now;
+
+  if (diff <= 0) return;
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const minutes = Math.floor((diff / 1000 / 60) % 60);
+  const seconds = Math.floor((diff / 1000) % 60);
+
+  document.getElementById("days").innerText = days;
+  document.getElementById("hours").innerText = hours;
+  document.getElementById("minutes").innerText = minutes;
+  document.getElementById("seconds").innerText = seconds;
+}
+
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+// ---------------------------
+// Guest Counter (column C = Attending)
+// ---------------------------
+const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTDtMYAbQI12JLmBRU_6BW19DmsEBq1mP2m_PoxOk3ijz1qKapKsAfrhZfwNQ51mVf2ARvHybBRTGqV/pub?output=csv";
+
+// Simple CSV parser
+function parseCSVLine(line) {
+  const result = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (i + 1 < line.length && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else inQuotes = false;
+      } else cur += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === ',') {
+        result.push(cur);
+        cur = '';
+      } else cur += ch;
+    }
+  }
+  result.push(cur);
+  return result;
+}
+
+// Count only attendees containing "yes"
+function countAttending(csvText) {
+  const lines = csvText.split(/\r?\n/).filter(l => l.trim() !== '');
+  if (lines.length <= 1) return 0;
+
+  let count = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const cells = parseCSVLine(lines[i]);
+    // Column C = index 2 (0-based)
+    if (cells[2] && cells[2].toLowerCase().includes('yes')) {
+      count++;
+    }
+  }
+  return count;
+}
+
+fetch(sheetURL)
+  .then(res => res.text())
+  .then(text => {
+    const num = countAttending(text);
+    document.getElementById('guestCount').innerText = num;
+  })
+  .catch(err => {
+    console.error('Error loading CSV:', err);
+    document.getElementById('guestCount').innerText = '--';
+  });
+</script>
+
+</body>
+</html>
